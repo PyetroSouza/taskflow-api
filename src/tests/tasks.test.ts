@@ -99,17 +99,17 @@ describe("TaskFlow API - Busca, atualização, exclusão e 404", () => {
 
     });
 
-    it("PUT /tasks/:id deve retornar 400 para dados inválidos", async () => {
-        const created = await request(app)
-            .post("/tasks")
-            .send({ title: "Tarefa válida" });
+it("PUT /tasks/:id deve retornar 400 quando o body estiver vazio", async () => {
+    const created = await request(app)
+        .post("/tasks")
+        .send({ title: "Tarefa válida" });
 
-        const response = await request(app)
-            .put(`/tasks/${created.body.id}`)
-            .send({ status: "qualquer-coisa" });
+    const response = await request(app)
+        .put(`/tasks/${created.body.id}`)
+        .send({});
 
-        expect(response.status).toBe(400);
-    });
+    expect(response.status).toBe(400);
+});
 
     it("DELETE /tasks/:id deve excluir a tarefa e retornar 204", async () => {
         const created = await request(app)
