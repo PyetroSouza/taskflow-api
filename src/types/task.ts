@@ -11,3 +11,5 @@ export interface Task {
 export type CreateTaskInput = Omit<Task, "id" | "createdAt" | "status"> & {
   status?: TaskStatus;
 };
+
+export type UpdateTaskInput = Partial<CreateTaskInput>;
