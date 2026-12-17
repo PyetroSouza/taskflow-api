@@ -3,8 +3,7 @@ import crypto from "node:crypto";
 import express from "express";
 import type { Request, Response } from "express";
 import type { CreateTaskInput, Task } from "./types/task.js";
-import { id } from "zod/locales";
-import { error } from "node:console";
+import { createTaskSchema } from "./schemas/taskSchema.js"; 
 
 const app = express();
 
@@ -25,17 +24,19 @@ app.get("/tasks", (_req: Request, res: Response) => {
 });
 
 app.post("/tasks", (req: Request<unknown, unknown, CreateTaskInput>, res: Response) => {
-    const { title, description, status } = req.body;
+    const result = createTaskSchema.safeParse(req.body);
 
-    if (!title || typeof title !== "string") {
-        res.status(400).json({ error: "O campo 'title' é obrigatório e deve ser texto." });
+    if (!result.success) {
+        res.status(400).json( result.error.flatten() );
         return;
     }
 
+    const {title, description, status} = result.data;
+
     const newTask: Task = {
         id: crypto.randomUUID(),
-        title: title.trim(),
-        description: description?.trim(),
+        title: title,
+        description: description,
         status: status ?? "pending",
         createdAt: new Date(),
     };
@@ -50,10 +51,10 @@ app.get("/tasks/:id", (req: Request<{ id: string }>, res: Response) => {
     const task = tasks.find((item) => item.id === id);
 
     if (!task) {
-        res.status(400).json({ error: "Tarefa não encontrada." });
+        res.status(404).json({ error: "Tarefa não encontrada." });
         return;
     }
-    res.status(200).json(tasks);
+    res.status(200).json(task);
 });
 
 const port = Number(process.env.PORT ?? 3000);
