@@ -1,5 +1,4 @@
 import type { Request, Response } from "express";
-import type { CreateTaskInput, UpdateTaskInput } from "../../types/task.js";
 import { createTaskSchema, updateTaskSchema } from "../../schemas/taskSchema.js";
 import {
     createTask,
@@ -15,7 +14,7 @@ export function getTasks(_req: Request, res: Response): void {
 }
 
 export function postTask(
-    req: Request<unknown, unknown, CreateTaskInput>,
+    req: Request<unknown, unknown, unknown>,
     res: Response
 ): void {
     const result = createTaskSchema.safeParse(req.body);
@@ -45,7 +44,7 @@ export function getTaskById(
 }
 
 export function putTask(
-    req: Request<{ id: string }, unknown, UpdateTaskInput>,
+    req: Request<{ id: string }, unknown, unknown>,
     res: Response
 ): void {
     try {
