@@ -1,51 +1,67 @@
 import crypto from "node:crypto";
-import type { CreateTaskInput, Task, UpdateTaskInput } from "../types/task.js";
+import { db } from "../database/connection.js";
+import type { CreateTaskDTO, Task, UpdateTaskDTO } from "../types/task.js";
 
-// Armazenamento temporário em memória (substituiremos por MySQL depois)
-const tasks: Task[] = [];
-
-export function findAllTasks(): Task[] {
-    return tasks;
+interface TaskRow {
+    id: string;
+    title: string;
+    description: string | null;
+    status: Task["status"];
+    created_at: Date;
 }
 
-export function findTaskById(id: string): Task | undefined {
-    return tasks.find((item) => item.id === id);
-}
-
-export function createTask(data: CreateTaskInput): Task {
-    const newTask: Task = {
-        id: crypto.randomUUID(),
-        title: data.title,
-        description: data.description,
-        status: data.status ?? "pending",
-        createdAt: new Date(),
+function mapRowToTask(row: TaskRow): Task {
+    return {
+        id: row.id,
+        title: row.title,
+        description: row.description ?? undefined,
+        status: row.status,
+        createdAt: row.created_at,
     };
-
-    tasks.push(newTask);
-    return newTask;
 }
 
-export function updateTask(id: string, data: UpdateTaskInput): Task | undefined {
-    const task = findTaskById(id);
+export async function getAllTasks(): Promise<Task[]> {
+    const rows = await db<TaskRow>("tasks").select("*");
+    return rows.map(mapRowToTask);
+}
 
-    if (!task) {
+export async function getTaskById(id: string): Promise<Task | undefined> {
+    const row = await db<TaskRow>("tasks").where({ id }).first();
+    return row ? mapRowToTask(row) : undefined;
+}
+
+export async function createTask(data: CreateTaskDTO): Promise<Task> {
+    const id = crypto.randomUUID();
+
+    await db("tasks").insert({
+        id,
+        title: data.title,
+        description: data.description ?? null,
+        status: data.status ?? "pending",
+    });
+
+    const created = await getTaskById(id);
+    if (!created) {
+        throw new Error("Erro ao recuperar tarefa após criação.");
+    }
+
+    return created;
+}
+
+export async function updateTask(
+    id: string,
+    data: UpdateTaskDTO
+): Promise<Task | undefined> {
+    const affectedRows = await db("tasks").where({ id }).update(data);
+
+    if (affectedRows === 0) {
         return undefined;
     }
 
-    if (data.title !== undefined) task.title = data.title;
-    if (data.description !== undefined) task.description = data.description;
-    if (data.status !== undefined) task.status = data.status;
-
-    return task;
+    return getTaskById(id);
 }
 
-export function deleteTask(id: string): boolean {
-    const index = tasks.findIndex((item) => item.id === id);
-
-    if (index === -1) {
-        return false;
-    }
-
-    tasks.splice(index, 1);
-    return true;
+export async function deleteTask(id: string): Promise<boolean> {
+    const affectedRows = await db("tasks").where({ id }).del();
+    return affectedRows > 0;
 }

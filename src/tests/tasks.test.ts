@@ -1,6 +1,17 @@
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { db } from "../database/connection.js";
 import { app } from "../app.js";
+
+
+beforeEach(async () => {
+    await db("tasks").del();
+});
+
+afterAll(async () => {
+    await db.destroy();
+});
+
 
 describe("TaskFlow API - Rotas básicas", () => {
     it("GET /health deve retornar status 200 e mensagem ok", async () => {
@@ -11,6 +22,7 @@ describe("TaskFlow API - Rotas básicas", () => {
             status: "ok",
             message: "TaskFlow API is running",
         });
+
     });
 
     it("GET /tasks deve retornar status 200 e uma lista (array)", async () => {
@@ -18,6 +30,7 @@ describe("TaskFlow API - Rotas básicas", () => {
 
         expect(response.status).toBe(200);
         expect(Array.isArray(response.body)).toBe(true);
+
     });
 });
 
@@ -83,6 +96,7 @@ describe("TaskFlow API - Busca, atualização, exclusão e 404", () => {
         expect(response.body.id).toBe(created.body.id);
         expect(response.body.title).toBe("Estudar Express");
         expect(response.body.status).toBe("done");
+
     });
 
     it("PUT /tasks/:id deve retornar 400 para dados inválidos", async () => {
@@ -138,5 +152,6 @@ describe("TaskFlow API - Middleware global de erros", () => {
         expect(response.body).toEqual({
             error: "JSON inválido no corpo da requisição.",
         });
+
     });
 });

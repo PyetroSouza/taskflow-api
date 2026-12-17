@@ -1,81 +1,101 @@
-import type { Request, Response } from "express";
-import { createTaskSchema, updateTaskSchema } from "../../schemas/taskSchema.js";
+import type { NextFunction, Request, Response } from "express";
 import {
     createTask,
-    findAllTasks,
-    findTaskById,
+    deleteTask,
+    getAllTasks,
+    getTaskById,
     updateTask,
-    deleteTask
 } from "../../repositories/taskRepository.js";
+import {
+    createTaskSchema,
+    updateTaskSchema,
+} from "../../schemas/taskSchema.js";
 
-export function getTasks(_req: Request, res: Response): void {
-    const tasks = findAllTasks();
-    res.status(200).json(tasks);
-}
-
-export function postTask(
-    req: Request<unknown, unknown, unknown>,
-    res: Response
-): void {
-    const result = createTaskSchema.safeParse(req.body);
-
-    if (!result.success) {
-        res.status(400).json(result.error.flatten());
-        return;
-    }
-
-    const newTask = createTask(result.data);
-    res.status(201).json(newTask);
-}
-
-export function getTaskById(
-    req: Request<{ id: string }>,
-    res: Response
-): void {
-    const { id } = req.params;
-    const task = findTaskById(id);
-
-    if (!task) {
-        res.status(404).json({ error: "Tarefa não encontrada." });
-        return;
-    }
-
-    res.status(200).json(task);
-}
-
-export function putTask(
-    req: Request<{ id: string }, unknown, unknown>,
-    res: Response
-): void {
+export async function listTasks(
+    _req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void> {
     try {
-        const { id } = req.params;
-        const result = updateTaskSchema.safeParse(req.body);
+        const tasks = await getAllTasks();
+        res.status(200).json(tasks);
+    } catch (error) {
+        next(error);
+    }
+}
 
-        if (!result.success) {
-            res.status(400).json(result.error.flatten());
-            return;
-        }
+export async function findTaskById(
+    req: Request<{ id: string }>,
+    res: Response,
+    next: NextFunction
+): Promise<void> {
+    try {
+        const task = await getTaskById(req.params.id);
 
-        const updatedTask = updateTask(id, result.data);
-
-        if (!updatedTask) {
+        if (!task) {
             res.status(404).json({ error: "Tarefa não encontrada." });
             return;
         }
 
-        res.status(200).json(updatedTask);
-    } catch {
-        res.status(500).json({ error: "Erro interno ao atualizar tarefa." });
+        res.status(200).json(task);
+    } catch (error) {
+        next(error);
     }
 }
 
-export function removeTask(
-    req: Request<{ id: string }>,
-    res: Response
-): void {
+export async function storeTask(
+    req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void> {
+    const parsed = createTaskSchema.safeParse(req.body as unknown);
+
+    if (!parsed.success) {
+        res.status(400).json(parsed.error.flatten());
+        return;
+    }
+
     try {
-        const { id } = req.params;
-        const deleted = deleteTask(id);
+        const task = await createTask(parsed.data);
+        res.status(201).json(task);
+    } catch (error) {
+        next(error);
+    }
+}
+
+export async function editTask(
+    req: Request<{ id: string }>,
+    res: Response,
+    next: NextFunction
+): Promise<void> {
+    const parsed = updateTaskSchema.safeParse(req.body as unknown);
+
+    if (!parsed.success) {
+        res.status(400).json(parsed.error.flatten());
+        return;
+    }
+
+    try {
+        const task = await updateTask(req.params.id, parsed.data);
+
+        if (!task) {
+            res.status(404).json({ error: "Tarefa não encontrada." });
+            return;
+        }
+
+        res.status(200).json(task);
+    } catch (error) {
+        next(error);
+    }
+}
+
+export async function removeTask(
+    req: Request<{ id: string }>,
+    res: Response,
+    next: NextFunction
+): Promise<void> {
+    try {
+        const deleted = await deleteTask(req.params.id);
 
         if (!deleted) {
             res.status(404).json({ error: "Tarefa não encontrada." });
@@ -83,7 +103,7 @@ export function removeTask(
         }
 
         res.status(204).send();
-    } catch {
-        res.status(500).json({ error: "Erro interno ao excluir tarefa." });
+    } catch (error) {
+        next(error);
     }
 }

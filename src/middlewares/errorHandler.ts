@@ -9,7 +9,8 @@ export function errorHandler(
     err: HttpError,
     _req: Request,
     res: Response,
-    _next: NextFunction
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    _next: NextFunction,
 ): void {
     // Quando o cliente manda um JSON malformado (ex: faltando aspas ou vírgula sobrando)
     if (err instanceof SyntaxError && err.status === 400) {

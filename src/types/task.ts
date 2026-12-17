@@ -13,3 +13,11 @@ export type CreateTaskInput = Omit<Task, "id" | "createdAt" | "status"> & {
 };
 
 export type UpdateTaskInput = Partial<CreateTaskInput>;
+
+export type CreateTaskDTO = {
+    title: string;
+    description?: string;
+    status?: Task["status"];
+};
+
+export type UpdateTaskDTO = Partial<CreateTaskDTO>;
